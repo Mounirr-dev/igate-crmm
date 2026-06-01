@@ -1,0 +1,82 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  nom       String
+  role      Role     @default(CONSEILLER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  prospects Prospect[]
+
+  @@map("users")
+}
+
+model Prospect {
+  id          Int       @id @default(autoincrement())
+  nom         String
+  email       String?
+  tel         String?
+  formation   String
+  statut      Statut    @default(NOUVEAU)
+  source      String    @default("Site web")
+  dateContact DateTime  @default(now())
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  userId      Int?
+  conseiller  User?     @relation(fields: [userId], references: [id])
+  activites   Activite[]
+
+  @@map("prospects")
+}
+
+model Activite {
+  id         Int      @id @default(autoincrement())
+  type       String   // "appel", "email", "rdv", "note"
+  contenu    String
+  date       DateTime @default(now())
+  prospectId Int
+  prospect   Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@map("activites")
+}
+
+model IntegrationSetting {
+  id           Int      @id @default(autoincrement())
+  provider     String   @unique
+  enabled      Boolean  @default(false)
+  verifyToken  String?
+  webhookToken String?
+  accessToken  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("integration_settings")
+}
+
+enum Role {
+  ADMIN
+  CONSEILLER
+}
+
+enum Statut {
+  NOUVEAU
+  CONTACTE
+  INSCRIT
+  EN_COURS
+  DIPLOME
+  ABANDONNE
+}
